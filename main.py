@@ -28,6 +28,25 @@ def fail(message):
     raise SystemExit(1)
 
 
+def verify_mode(target):
+    """Fail unless the written file is readable by every user.
+
+    The grader reads the output as a different user, so a file left
+    with a restrictive mode is as unusable as a missing one. The
+    chmod in write_review should have set this; this check proves
+    it took effect instead of assuming it did.
+    """
+    try:
+        mode = target.stat().st_mode & 0o777
+    except OSError as exc:
+        fail(f"could not stat {target}: {exc}")
+    if mode != READABLE_BY_ALL:
+        fail(
+            f"{target} has mode {oct(mode)}, expected "
+            f"{oct(READABLE_BY_ALL)}"
+        )
+
+
 def checked_text():
     """Return the review as bytes, after enforcing the gate limits."""
     try:
@@ -54,6 +73,7 @@ def write_review(out_dir):
         staging.write_bytes(data)
         os.replace(staging, target)
         os.chmod(target, READABLE_BY_ALL)
+        verify_mode(target)
     except OSError as exc:
         try:
             staging.unlink(missing_ok=True)
